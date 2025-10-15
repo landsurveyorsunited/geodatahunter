@@ -1,0 +1,333 @@
+/* Custom styles for the geospatial data hunter */
+.tab-btn {
+    background: transparent;
+    color: #9ca3af;
+    transition: all 0.2s;
+}
+
+.tab-btn:hover {
+    background: #374151;
+    color: #f3f4f6;
+}
+
+.tab-btn.active {
+    background: #1f2937;
+    color: #3b82f6;
+    border-bottom: 2px solid #3b82f6;
+}
+
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+.module-card {
+    transition: all 0.2s;
+    border: 1px solid transparent;
+}
+
+.module-card:hover {
+    background: #4b5563;
+    transform: translateY(-1px);
+    border-color: #6b7280;
+}
+
+.dataset-card {
+    transition: all 0.2s;
+    cursor: pointer;
+}
+
+.dataset-card:hover {
+    background: #374151;
+    transform: translateY(-1px);
+}
+
+.job-progress {
+    animation: progress-bar 2s ease-in-out infinite;
+}
+
+@keyframes progress-bar {
+    0%, 100% { transform: scaleX(1); }
+    50% { transform: scaleX(1.05); }
+}
+
+/* Map styling */
+.leaflet-container {
+    background: #1f2937;
+}
+
+.leaflet-tile {
+    filter: brightness(0.8) contrast(1.2);
+}
+
+/* Custom markers */
+.data-marker {
+    background: #3b82f6;
+    border: 2px solid #1e40af;
+    border-radius: 50%;
+    width: 12px;
+    height: 12px;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.7; transform: scale(1.2); }
+    100% { opacity: 1; transform: scale(1); }
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+    width: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: #374151;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #6b7280;
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #9ca3af;
+}
+
+/* Loading animations */
+.animate-data-flow {
+    animation: dataFlow 3s ease-in-out infinite;
+}
+
+@keyframes dataFlow {
+    0%, 100% { opacity: 0.5; transform: translateX(0); }
+    50% { opacity: 1; transform: translateX(10px); }
+}
+
+/* Status indicators */
+.status-active::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: #10b981;
+    border-radius: 50%;
+    margin-right: 8px;
+    animation: pulse 2s infinite;
+}
+
+.status-processing::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: #f59e0b;
+    border-radius: 50%;
+    margin-right: 8px;
+    animation: pulse 2s infinite;
+}
+
+.status-error::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: #ef4444;
+    border-radius: 50%;
+    margin-right: 8px;
+}
+
+/* Glassmorphism effect */
+.glass {
+    background: rgba(31, 41, 55, 0.8);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(75, 85, 99, 0.3);
+}
+
+/* AI assistant animations */
+.ai-thinking {
+    animation: thinking 1.5s ease-in-out infinite;
+}
+
+@keyframes thinking {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+}
+
+/* Mapbox GL overrides */
+.mapboxgl-popup-content {
+    background: transparent !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+}
+
+.mapboxgl-popup-tip {
+    display: none !important;
+}
+
+.custom-popup .mapboxgl-popup-content {
+    border-radius: 8px;
+}
+
+/* Grant cards */
+.grant-card {
+    transition: all 0.2s;
+}
+
+.grant-card:hover {
+    background: #4b5563;
+    transform: translateY(-1px);
+}
+
+/* Module configuration styles */
+.module-card {
+    transition: all 0.2s;
+    border: 1px solid transparent;
+}
+
+.module-card:hover {
+    background: #4b5563;
+    transform: translateY(-1px);
+    border-color: #6b7280;
+}
+
+/* Globe rotation animation */
+.mapboxgl-map {
+    background: #1f2937;
+}
+
+.mapboxgl-ctrl-group {
+    background: rgba(31, 41, 55, 0.9) !important;
+    backdrop-filter: blur(10px);
+}
+
+.mapboxgl-ctrl-group button {
+    background: transparent !important;
+    color: #f3f4f6 !important;
+}
+
+.mapboxgl-ctrl-group button:hover {
+    background: rgba(59, 130, 246, 0.1) !important;
+}
+
+/* Enhanced status indicators */
+.status-indicator {
+    position: relative;
+    overflow: hidden;
+}
+
+.status-indicator::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+    animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+    0% { left: -100%; }
+    100% { left: 100%; }
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 1023px) { /* Tailind's lg breakpoint is 1024px */
+    /* Main Sidebar (left) */
+    #mainSidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 100%;
+        width: 80%; /* Takes 80% of screen width */
+        max-width: 320px; /* Max width for larger phones/small tablets */
+        z-index: 50; /* Above map, below modals */
+        transform: translateX(-100%); /* Hidden by default */
+        transition: transform 0.3s ease-in-out;
+        background-color: #1f2937; /* Ensure background color for mobile */
+    }
+    #mainSidebar.open {
+        transform: translateX(0);
+    }
+
+    /* Saved Databases Sidebar (right) - Pop up from bottom */
+    #savedDatabasesSidebar {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 50vh; /* Half screen height */
+        width: 100%;
+        z-index: 50; /* Above map, below modals */
+        transform: translateY(100%); /* Hidden by default */
+        transition: transform 0.3s ease-in-out;
+        border-top-left-radius: 16px; /* Rounded corners for pop-up */
+        border-top-right-radius: 16px;
+        border-top: 1px solid #374151; /* Border on top */
+        border-left: none; /* Remove left border */
+    }
+    #savedDatabasesSidebar.open {
+        transform: translateY(0);
+    }
+
+    /* Mobile Overlay */
+    .mobile-overlay {
+        position: fixed;
+        inset: 0;
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 45; /* Below sidebars, above content */
+        display: none;
+    }
+    .mobile-overlay.open {
+        display: block;
+    }
+
+    /* Top Navigation Bar */
+    #topNavbar {
+        padding-left: 1rem; /* Adjust padding for mobile */
+        padding-right: 1rem;
+    }
+    #topNavbar .flex.items-center.justify-between {
+        flex-wrap: nowrap; /* Prevent wrapping in main nav line */
+    }
+    #topNavRight { /* Active connections & user icon */
+        display: none !important; /* Hidden on mobile by default */
+    }
+    #topNavbar .flex.items-center.space-x-2 h1 {
+        font-size: 1.125rem; /* Smaller title on mobile */
+    }
+
+    /* Main Content Top Toolbar (Second Top Bar) */
+    #mainToolbar {
+        padding-bottom: 1rem; /* Adjust padding */
+    }
+    #mainToolbarContent {
+        flex-direction: column; /* Stack items vertically */
+        align-items: flex-start; /* Align to the left */
+        gap: 1rem; /* Space between stacked items */
+        width: 100%; /* Take full width */
+        margin-top: 1rem; /* Space below toggle button */
+        overflow-y: auto; /* Allow scrolling if content is long */
+    }
+    #mainToolbar.open #mainToolbarContent {
+        display: flex; /* Show content when toolbar is open */
+    }
+    #mainToolbar #mainTitle {
+        font-size: 1.125rem; /* Smaller title */
+    }
+    #mainToolbar .flex.items-center.space-x-4:last-child {
+        flex-direction: column; /* Stack buttons */
+        width: 100%;
+        gap: 0.5rem;
+    }
+    #mainToolbar .flex.items-center.space-x-2.text-sm {
+        flex-wrap: wrap; /* Allow status info to wrap */
+    }
+    #mainToolbar .flex.items-center.space-x-2.text-sm span {
+        margin-right: 0.5rem; /* Space out items */
+    }
+}

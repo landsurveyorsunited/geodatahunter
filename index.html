@@ -1,0 +1,493 @@
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Geospatial Data Hunter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src='https://api.mapbox.com/mapbox-gl-js/v3.0.1/mapbox-gl.js'></script>
+    <link href='https://api.mapbox.com/mapbox-gl-js/v3.0.1/mapbox-gl.css' rel='stylesheet' />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans">
+    <!-- Navigation -->
+    <nav class="bg-gray-800 border-b border-gray-700 px-4 py-3 relative z-40" id="topNavbar">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-2 lg:space-x-4">
+                <button id="mobileMenuBtn" class="lg:hidden p-2 hover:bg-gray-700 rounded-lg transition-colors text-white">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <img src="https://storage.ning.com/topology/rest/1.0/file/get/12222126291?profile=original" alt="Land Surveyors United Logo" class="h-8 w-8 mr-2 rounded-full">
+                <i class="fas fa-satellite-dish text-blue-500 text-2xl"></i>
+                <h1 class="text-xl font-bold text-white">GeoHunter AI</h1>
+                <span class="px-2 py-1 bg-blue-600 text-xs rounded-full hidden lg:block">v2.1</span>
+            </div>
+            <div id="topNavRight" class="hidden lg:flex items-center space-x-4">
+                <div class="flex items-center space-x-2 text-sm">
+                    <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    <span>Active Connections: <span id="activeConnections">12</span></span>
+                </div>
+                <button class="p-2 hover:bg-gray-700 rounded-lg transition-colors">
+                    <i class="fas fa-user-circle text-xl"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Mobile Overlay for sidebars -->
+    <div id="mobileOverlay" class="mobile-overlay"></div>
+
+    <!-- Main Container -->
+    <div class="flex h-[calc(100vh-80px)]">
+        <!-- Sidebar -->
+        <aside id="mainSidebar" class="hidden lg:block w-80 bg-gray-800 border-r border-gray-700 overflow-y-auto">
+            <!-- Tab Navigation -->
+            <div class="flex border-b border-gray-700">
+                <button id="discoverTab" class="tab-btn active flex-1 px-4 py-3 text-sm font-medium">
+                    <i class="fas fa-search mr-2"></i>Discover
+                </button>
+                <button id="jobsTab" class="tab-btn flex-1 px-4 py-3 text-sm font-medium">
+                    <i class="fas fa-tasks mr-2"></i>Jobs
+                </button>
+                <button id="modulesTab" class="tab-btn flex-1 px-4 py-3 text-sm font-medium">
+                    <i class="fas fa-cubes mr-2"></i>Modules
+                </button>
+                <button id="grantsTab" class="tab-btn flex-1 px-4 py-3 text-sm font-medium">
+                    <i class="fas fa-dollar-sign mr-2"></i>Grants
+                </button>
+            </div>
+
+            <!-- Discovery Panel -->
+            <div id="discoveryPanel" class="tab-content active p-4">
+                <!-- Search -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium mb-2">Search Datasets</label>
+                    <div class="relative">
+                        <input type="text" id="searchInput" placeholder="Search by keywords, location..." 
+                               class="w-full pl-10 pr-4 py-2 bg-gray-700 border border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                    </div>
+                </div>
+
+                <!-- Data Sources -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium mb-2">Data Sources</label>
+                    <div class="space-y-2">
+                        <label class="flex items-center space-x-2 pb-2 mb-2 border-b border-gray-600">
+                            <input type="checkbox" id="selectAllSources" class="rounded" checked>
+                            <span class="text-sm font-semibold text-blue-400">Select All</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" class="source-checkbox" value="arcgis" checked>
+                            <span class="text-sm">ArcGIS REST API</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" class="source-checkbox" value="wfs" checked>
+                            <span class="text-sm">WFS Services</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" class="source-checkbox" value="osm">
+                            <span class="text-sm">OpenStreetMap</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" class="source-checkbox" value="ckan">
+                            <span class="text-sm">CKAN Portals</span>
+                        </label>
+                        <!-- Added AI-specific sources -->
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" class="source-checkbox" value="epa">
+                            <span class="text-sm">EPA Data</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" class="source-checkbox" value="blm">
+                            <span class="text-sm">BLM Data</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" class="source-checkbox" value="usgs" checked>
+                            <span class="text-sm">USGS Data</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" class="source-checkbox" value="grantsgov">
+                            <span class="text-sm">Grants.gov</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" class="source-checkbox" value="hud">
+                            <span class="text-sm">HUD Data</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" class="source-checkbox" value="ngs">
+                            <span class="text-sm">NGS Data</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" class="source-checkbox" value="nsps">
+                            <span class="text-sm">NSPS Resources</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" class="source-checkbox" value="unwto">
+                            <span class="text-sm">UNWTO Tourism Data</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" class="source-checkbox" value="worldbank">
+                            <span class="text-sm">World Bank Data</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" class="source-checkbox" value="mrds">
+                            <span class="text-sm">MRDS Data</span>
+                        </label>
+                        <label class="flex items-center space-x-2">
+                            <input type="checkbox" class="source-checkbox" value="unitednations">
+                            <span class="text-sm">United Nations Databases</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- User Databases Section -->
+                <div class="mb-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <label class="block text-sm font-medium">My Databases</label>
+                        <button id="refreshDatabases" class="text-xs text-blue-400 hover:text-blue-300">
+                            <i class="fas fa-sync-alt mr-1"></i>Refresh
+                        </button>
+                    </div>
+                    <div id="userDatabases" class="space-y-2 max-h-48 overflow-y-auto">
+                        <!-- User databases will be populated here -->
+                        <div class="text-center py-4 text-gray-400">
+                            <i class="fas fa-database text-2xl mb-2"></i>
+                            <p class="text-xs">No databases yet</p>
+                            <p class="text-xs">Search and add datasets to create databases</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Assistant -->
+                <div class="mb-6 p-4 bg-blue-900/20 rounded-lg border border-blue-800">
+                    <div class="flex items-center space-x-2 mb-2">
+                        <i class="fas fa-robot text-blue-400"></i>
+                        <span class="text-sm font-medium">AI Assistant</span>
+                        <div class="w-2 h-2 bg-blue-400 rounded-full animate-pulse"></div>
+                    </div>
+                    <p class="text-xs text-gray-300 mb-3">Let AI help you discover relevant geospatial datasets</p>
+                    <button id="aiSearchBtn" class="w-full px-3 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg text-sm transition-colors">
+                        <i class="fas fa-magic mr-2"></i>Smart Discovery
+                    </button>
+                </div>
+
+                <!-- Search Results -->
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-medium">Results</h3>
+                        <span id="resultCount" class="text-xs text-gray-400">0 datasets</span>
+                    </div>
+                    <div id="searchResults" class="space-y-3">
+                        <!-- Results will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Jobs Panel -->
+            <div id="jobsPanel" class="tab-content p-4 hidden">
+                <div class="mb-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-medium">Active Jobs</h3>
+                        <button class="text-xs text-blue-400 hover:text-blue-300">View All</button>
+                    </div>
+                    <div id="activeJobs" class="space-y-3">
+                        <!-- Active jobs will be populated here -->
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-sm font-medium mb-3">Job Queue</h3>
+                    <div id="jobQueue" class="space-y-2">
+                        <!-- Job queue will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modules Panel -->
+            <div id="modulesPanel" class="tab-content p-4 hidden">
+                <div class="mb-4">
+                    <h3 class="text-sm font-medium mb-3">Rork Processing Modules</h3>
+                    <p class="text-xs text-gray-400 mb-4">Configure and monitor data processing pipelines</p>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="module-card p-4 bg-gray-700 rounded-lg">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-medium">Ingest Module</h4>
+                            <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                        </div>
+                        <p class="text-xs text-gray-400 mb-3">Data ingestion from multiple sources with format validation</p>
+                        <div class="mb-3">
+                            <div class="text-xs mb-1">Supported Formats:</div>
+                            <div class="flex flex-wrap gap-1">
+                                <span class="px-2 py-1 bg-blue-600 text-xs rounded">GeoJSON</span>
+                                <span class="px-2 py-1 bg-blue-600 text-xs rounded">Shapefile</span>
+                                <span class="px-2 py-1 bg-blue-600 text-xs rounded">KML</span>
+                                <span class="px-2 py-1 bg-blue-600 text-xs rounded">GPKG</span>
+                            </div>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="app.configureModule('ingest')" class="px-2 py-1 bg-blue-600 text-xs rounded hover:bg-blue-700">Configure</button>
+                            <button onclick="app.viewModuleLogs('ingest')" class="px-2 py-1 bg-gray-600 text-xs rounded hover:bg-gray-700">Logs</button>
+                        </div>
+                    </div>
+
+                    <div class="module-card p-4 bg-gray-700 rounded-lg">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-medium">Validate Module</h4>
+                            <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                        </div>
+                        <p class="text-xs text-gray-400 mb-3">Topology validation and geometry repair operations</p>
+                        <div class="mb-3">
+                            <div class="text-xs mb-1">Validation Rules:</div>
+                            <ul class="text-xs text-gray-300 space-y-1">
+                                <li>• No self-intersections</li>
+                                <li>• Valid ring orientation</li>
+                                <li>• Coordinate bounds checking</li>
+                            </ul>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="app.configureModule('validate')" class="px-2 py-1 bg-blue-600 text-xs rounded hover:bg-blue-700">Configure</button>
+                            <button onclick="app.viewModuleLogs('validate')" class="px-2 py-1 bg-gray-600 text-xs rounded hover:bg-gray-700">Logs</button>
+                        </div>
+                    </div>
+
+                    <div class="module-card p-4 bg-gray-700 rounded-lg">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-medium">Transform Module</h4>
+                            <div class="w-2 h-2 bg-yellow-500 rounded-full"></div>
+                        </div>
+                        <p class="text-xs text-gray-400 mb-3">CRS transformations and coordinate reprojection</p>
+                        <div class="mb-3">
+                            <div class="text-xs mb-1">Supported CRS:</div>
+                            <div class="flex flex-wrap gap-1">
+                                <span class="px-2 py-1 bg-purple-600 text-xs rounded">EPSG:4326</span>
+                                <span class="px-2 py-1 bg-purple-600 text-xs rounded">EPSG:3857</span>
+                                <span class="px-2 py-1 bg-purple-600 text-xs rounded">UTM Zones</span>
+                            </div>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="app.configureModule('transform')" class="px-2 py-1 bg-blue-600 text-xs rounded hover:bg-blue-700">Configure</button>
+                            <button onclick="app.viewModuleLogs('transform')" class="px-2 py-1 bg-gray-600 text-xs rounded hover:bg-gray-700">Logs</button>
+                        </div>
+                    </div>
+
+                    <div class="module-card p-4 bg-gray-700 rounded-lg">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-medium">Store Module</h4>
+                            <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                        </div>
+                        <p class="text-xs text-gray-400 mb-3">PostGIS database storage with spatial indexing</p>
+                        <div class="mb-3">
+                            <div class="text-xs mb-1">Storage Features:</div>
+                            <ul class="text-xs text-gray-300 space-y-1">
+                                <li>• Spatial R-tree indexes</li>
+                                <li>• Vector tile generation</li>
+                                <li>• Metadata cataloging</li>
+                            </ul>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="app.configureModule('store')" class="px-2 py-1 bg-blue-600 text-xs rounded hover:bg-blue-700">Configure</button>
+                            <button onclick="app.viewModuleLogs('store')" class="px-2 py-1 bg-gray-600 text-xs rounded hover:bg-gray-700">Logs</button>
+                        </div>
+                    </div>
+
+                    <div class="module-card p-4 bg-gray-700 rounded-lg">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-medium">Serve Module</h4>
+                            <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                        </div>
+                        <p class="text-xs text-gray-400 mb-3">OGC-compliant API serving and tile generation</p>
+                        <div class="mb-3">
+                            <div class="text-xs mb-1">API Standards:</div>
+                            <div class="flex flex-wrap gap-1">
+                                <span class="px-2 py-1 bg-green-600 text-xs rounded">WFS 3.0</span>
+                                <span class="px-2 py-1 bg-green-600 text-xs rounded">MVT</span>
+                                <span class="px-2 py-1 bg-green-600 text-xs rounded">WMS</span>
+                            </div>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="app.configureModule('serve')" class="px-2 py-1 bg-blue-600 text-xs rounded hover:bg-blue-700">Configure</button>
+                            <button onclick="app.viewModuleLogs('serve')" class="px-2 py-1 bg-gray-600 text-xs rounded hover:bg-gray-700">Logs</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grants Panel -->
+            <div id="grantsPanel" class="tab-content p-4 hidden">
+                <div class="mb-6">
+                    <h3 class="text-sm font-medium mb-2">AI Grant Finder</h3>
+                    <p class="text-xs text-gray-400 mb-4">Discover funding opportunities for environmental and geospatial projects</p>
+                    
+                    <div class="mb-4">
+                        <button id="aiGrantsBtn" class="w-full px-3 py-2 bg-emerald-600 hover:bg-emerald-700 rounded-lg text-sm transition-colors">
+                            <i class="fas fa-search-dollar mr-2"></i>Find Relevant Grants
+                        </button>
+                    </div>
+
+                    <div class="mb-4 p-3 bg-emerald-900/20 rounded-lg border border-emerald-800">
+                        <div class="flex items-center space-x-2 mb-2">
+                            <i class="fas fa-lightbulb text-emerald-400"></i>
+                            <span class="text-sm font-medium">Context-Aware</span>
+                        </div>
+                        <p class="text-xs text-gray-300">Grant suggestions automatically adapt to your current dataset and environmental focus areas</p>
+                    </div>
+                </div>
+
+                <div class="mb-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="text-sm font-medium">Saved Grants</h4>
+                        <span id="savedGrantsCount" class="text-xs text-gray-400">0 grants</span>
+                    </div>
+                    <div id="savedGrants" class="space-y-2 max-h-64 overflow-y-auto">
+                        <div class="text-center py-4 text-gray-400">
+                            <i class="fas fa-piggy-bank text-2xl mb-2"></i>
+                            <p class="text-xs">No saved grants yet</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="text-sm font-medium mb-3">Grant Suggestions</h4>
+                    <div id="grantSuggestions" class="space-y-3">
+                        <div class="text-center py-4 text-gray-400">
+                            <i class="fas fa-search text-xl mb-2"></i>
+                            <p class="text-xs">Click "Find Relevant Grants" to get AI-powered suggestions</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col">
+            <!-- Top Toolbar -->
+            <div class="bg-gray-800 border-b border-gray-700 p-4 relative" id="mainToolbar">
+                <button id="mobileToolbarToggle" class="lg:hidden absolute top-4 right-4 p-2 hover:bg-gray-700 rounded-lg text-white transition-colors z-10">
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+                <div id="mainToolbarContent" class="hidden lg:flex items-center justify-between">
+                    <div class="flex flex-col lg:flex-row items-start lg:items-center space-y-2 lg:space-y-0 lg:space-x-4">
+                        <h2 id="mainTitle" class="text-lg font-semibold">Data Discovery Dashboard</h2>
+                        <div class="flex items-center space-x-2 text-sm text-gray-400">
+                            <i class="fas fa-database"></i>
+                            <span>Datasets: <span id="totalDatasets">1,247</span></span>
+                            <span class="mx-2">|</span>
+                            <i class="fas fa-clock"></i>
+                            <span>Last Update: <span id="lastUpdate">2 min ago</span></span>
+                        </div>
+                    </div>
+                    <div class="flex flex-col lg:flex-row items-start lg:items-center space-y-2 lg:space-y-0 lg:space-x-2 mt-4 lg:mt-0">
+                        <button id="viewSavedDbsBtn" class="px-3 py-2 bg-purple-600 hover:bg-purple-700 rounded-lg text-sm transition-colors w-full lg:w-auto">
+                            <i class="fas fa-hdd mr-2"></i>Saved Databases
+                        </button>
+                        <button id="refreshBtn" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg text-sm transition-colors w-full lg:w-auto">
+                            <i class="fas fa-sync-alt mr-2"></i>Refresh
+                        </button>
+                        <button id="exportBtn" class="px-3 py-2 bg-gray-600 hover:bg-gray-700 rounded-lg text-sm transition-colors w-full lg:w-auto">
+                            <i class="fas fa-download mr-2"></i>Export
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Map Container -->
+            <div class="flex-1 relative">
+                <div id="map" class="w-full h-full"></div>
+                
+                <!-- Map Controls -->
+                <div class="absolute top-4 right-4 space-y-2">
+                    <div class="bg-gray-800/90 backdrop-blur rounded-lg p-3">
+                        <h4 class="text-sm font-medium mb-2">Map Layers</h4>
+                        <div class="space-y-2">
+                            <label class="flex items-center space-x-2 text-sm">
+                                <input type="checkbox" id="datasetLayer" checked class="rounded">
+                                <span>Datasets</span>
+                            </label>
+                            <label class="flex items-center space-x-2 text-sm">
+                                <input type="checkbox" id="boundaryLayer" class="rounded">
+                                <span>Boundaries</span>
+                            </label>
+                            <label class="flex items-center space-x-2 text-sm">
+                                <input type="checkbox" id="heatmapLayer" class="rounded">
+                                <span>Density</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Preview Panel -->
+                <div id="dataPreview" class="absolute bottom-4 left-4 right-4 bg-gray-800/95 backdrop-blur rounded-lg p-4 max-h-64 overflow-y-auto hidden">
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="font-medium">Dataset Preview</h4>
+                        <button id="closePreview" class="text-gray-400 hover:text-gray-300">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div id="previewContent">
+                        <!-- Preview content will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <!-- Saved Databases Pop-out Sidebar -->
+        <div id="savedDatabasesSidebar" class="fixed right-0 top-0 lg:h-full lg:w-96 bg-gray-800 border-l border-gray-700 shadow-lg transform translate-x-full transition-transform duration-300 ease-in-out z-40">
+            <div class="flex items-center justify-between p-4 border-b border-gray-700">
+                <h3 class="text-lg font-semibold">My Saved Databases</h3>
+                <button id="closeSavedDbsSidebar" class="text-gray-400 hover:text-gray-300">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="savedDbsList" class="p-4 space-y-3 overflow-y-auto h-[calc(100%-4rem)]">
+                <!-- Saved databases will be loaded here -->
+                <div class="text-center py-8 text-gray-400">
+                    <i class="fas fa-database text-3xl mb-2"></i>
+                    <p class="text-sm">No databases saved yet.</p>
+                    <p class="text-xs">Add datasets to create your own.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden">
+        <div class="flex items-center justify-center h-full">
+            <div class="bg-gray-800 rounded-lg p-8 text-center">
+                <div class="animate-spin w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full mx-auto mb-4"></div>
+                <h3 class="text-lg font-medium mb-2">Processing Data</h3>
+                <p class="text-gray-400 mb-4">AI is analyzing and processing your geospatial data...</p>
+                <div class="w-64 bg-gray-700 rounded-full h-2">
+                    <div id="progressBar" class="bg-blue-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <p id="loadingStatus" class="text-sm text-gray-400 mt-2">Initializing...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script type="module" src="app.js"></script>
+</body>
+</html>
